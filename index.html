@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="サンタへ">
+<meta name="theme-color" content="#0b1d3a">
+<link rel="apple-touch-icon" href="icon.png">
+<title>サンタさんへのおてがみ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0b1d3a; --night2:#17345f; --red:#c8102e; --red-d:#8a0b20;
+    --green:#1f6f43; --gold:#f2c14e; --paper:#fffaf0; --ink:#3b2a1a; --line:#e8d9b8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  html{background:var(--night)}
+  body{
+    font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif;
+    color:var(--ink); min-height:100dvh; overflow-x:hidden; -webkit-text-size-adjust:100%;
+    word-break:keep-all; overflow-wrap:anywhere;  /* ひらがなの分かち書きで改行させる */
+  }
+  /* iPhone では background-attachment:fixed が効かないので固定レイヤーで敷く */
+  body::before{
+    content:'';position:fixed;inset:0;z-index:-1;
+    background:radial-gradient(ellipse at 75% -10%,#33598f 0%,var(--night2) 35%,var(--night) 80%);
+  }
+  /* 雪 */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .flake{position:absolute;top:-24px;color:#fff;user-select:none;animation:fall linear infinite}
+  @keyframes fall{to{transform:translate(var(--drift),110vh) rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#snow{display:none}}
+
+  main{
+    position:relative;z-index:1;max-width:560px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);
+  }
+  .screen{display:none}
+  .screen.active{display:block;animation:pop .35s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  h1{
+    color:#fff;text-align:center;font-weight:900;font-size:clamp(24px,7.4vw,32px);line-height:1.35;margin:8px 0 18px;
+    text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 18px rgba(242,193,78,.55);
+  }
+  h1 .star{color:var(--gold)}
+  .lead{color:#dfe8ff;text-align:center;font-size:18px;margin:-6px 0 18px}
+
+  /* 便箋（キャンディケインの枠） */
+  .card{
+    border:7px solid transparent;border-radius:22px;padding:18px 16px 20px;
+    background:
+      linear-gradient(var(--paper),var(--paper)) padding-box,
+      repeating-linear-gradient(45deg,var(--red) 0 12px,#fff 12px 24px) border-box;
+    box-shadow:0 12px 30px rgba(0,0,0,.4);
+  }
+  label,.label{display:block;font-weight:900;font-size:20px;color:var(--green);margin:18px 0 8px}
+  label:first-child,.label:first-child{margin-top:4px}
+  input[type=text],textarea{
+    width:100%;font:inherit;font-size:20px;color:var(--ink);
+    padding:14px;border:3px solid var(--line);border-radius:14px;background:#fff;outline:none;
+  }
+  input[type=text]+input[type=text]{margin-top:10px}
+  input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.25)}
+  textarea{min-height:130px;resize:vertical;line-height:1.6}
+  .hint{font-size:15px;color:#8a7a62;margin:6px 2px 0}
+
+  .btn{
+    display:block;width:100%;font:inherit;font-weight:900;font-size:22px;
+    padding:18px;border:none;border-radius:999px;cursor:pointer;
+    background:var(--red);color:#fff;box-shadow:0 6px 0 var(--red-d);margin-top:22px;
+    transition:transform .05s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--red-d)}
+  .btn:disabled{opacity:.6}
+  .btn.sub{background:#fff;color:var(--green);box-shadow:0 4px 0 #cfc2a5;font-size:18px;padding:12px;margin-top:12px}
+  .btn.ghost{background:transparent;color:#dfe8ff;box-shadow:none;font-size:17px;padding:10px;margin-top:8px}
+
+  /* だれが書く？ */
+  .who{display:grid;gap:16px}
+  .who button{
+    display:flex;align-items:center;gap:16px;width:100%;
+    font:inherit;font-weight:900;font-size:26px;color:var(--ink);text-align:left;
+    padding:18px 20px;border:none;border-radius:22px;cursor:pointer;
+    background:var(--paper);box-shadow:0 6px 0 #c9b88f,0 12px 24px rgba(0,0,0,.35);
+  }
+  .who button:active{transform:translateY(4px);box-shadow:0 2px 0 #c9b88f}
+  .who .emo{font-size:52px;line-height:1}
+
+  /* お絵かき */
+  .pad{position:relative;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  canvas#draw{display:block;width:100%;aspect-ratio:4/3;touch-action:none}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+  .color{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+  .color.on{box-shadow:0 0 0 3px var(--gold),0 0 0 6px rgba(242,193,78,.3)}
+  .tools .clear{margin-left:auto;font:inherit;font-weight:700;font-size:16px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+
+  /* 送信中・完了 */
+  .sky{position:relative;height:220px;margin:10px 0 6px}
+  .moon{position:absolute;right:18%;top:12px;width:110px;height:110px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fffbe6,#f6e7a6 60%,#e9d27a);box-shadow:0 0 50px rgba(255,240,180,.6)}
+  .sleigh{position:absolute;top:70px;left:-60%;font-size:40px;white-space:nowrap;animation:fly 2.6s linear infinite}
+  .sleigh.once{animation:flyaway 3.2s ease-in forwards}
+  @keyframes fly{0%{left:-60%;transform:translateY(20px)}50%{transform:translateY(-10px)}100%{left:110%;transform:translateY(20px)}}
+  @keyframes flyaway{0%{left:-60%;top:140px}100%{left:115%;top:-20px}}
+  .big{color:#fff;text-align:center;font-weight:900;font-size:clamp(24px,7.4vw,32px);margin:6px 0;text-shadow:0 0 16px rgba(242,193,78,.6)}
+  .sub-text{color:#dfe8ff;text-align:center;font-size:19px;margin:6px 0 10px}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translate(-50%,140%);
+    background:#fff;color:var(--red);font-weight:900;font-size:17px;padding:14px 18px;border-radius:16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:10;transition:transform .3s,visibility .3s;visibility:hidden;width:min(92vw,520px);text-align:center
+  }
+  .toast.show{transform:translate(-50%,0);visibility:visible}
+  .demo{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:8px;z-index:5;font-size:12px;
+    background:rgba(255,255,255,.85);color:#555;padding:3px 8px;border-radius:999px}
+</style>
+</head>
+<body>
+<div id="snow"></div>
+
+<main>
+  <!-- 1. だれが書く？ -->
+  <section id="s-who" class="screen active">
+    <h1><span class="star">★</span> サンタさんへの<br>おてがみ <span class="star">★</span></h1>
+    <p class="lead">だれが かくのかな？</p>
+    <div class="who" id="whoList"></div>
+  </section>
+
+  <!-- 2. 手紙を書く -->
+  <section id="s-letter" class="screen">
+    <h1 data-t="title"></h1>
+    <div class="card">
+      <span class="label" data-t="wishLabel"></span>
+      <div id="wishes"></div>
+      <button type="button" class="btn sub" id="addWish" data-t="addWish"></button>
+
+      <label for="msg" data-t="msgLabel"></label>
+      <textarea id="msg" maxlength="1000" data-ph="msgPh"></textarea>
+      <p class="hint" data-t="micHint"></p>
+
+      <span class="label" data-t="drawLabel"></span>
+      <div class="pad"><canvas id="draw"></canvas></div>
+      <div class="tools" id="tools">
+        <button type="button" class="clear" id="clearBtn" data-t="clear"></button>
+      </div>
+
+      <button type="button" class="btn" id="sendBtn" data-t="send"></button>
+    </div>
+    <button type="button" class="btn ghost" id="backBtn" data-t="back"></button>
+  </section>
+
+  <!-- 3. 送信中 -->
+  <section id="s-sending" class="screen">
+    <div class="sky"><div class="moon"></div><div class="sleigh">🦌🦌🛷🎅</div></div>
+    <p class="big" data-t="sending"></p>
+  </section>
+
+  <!-- 4. とどいた -->
+  <section id="s-done" class="screen">
+    <div class="sky"><div class="moon"></div><div class="sleigh once">🦌🦌🛷🎅✨</div></div>
+    <p class="big" data-t="done"></p>
+    <p class="sub-text" data-t="doneSub"></p>
+    <button type="button" class="btn" id="againBtn" data-t="again"></button>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 設定 ===== */
+const CONFIG = {
+  // GAS を「ウェブアプリ」としてデプロイした …/exec の URL。空ならデモモード（送信したふり）。
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbzk4bTuAciD5WWCIOX-QdDEpTkX-f0difxoA30hx6NLEYpYhLNG6qY3fxUT11x7Kejp/exec',
+  // Code.gs の TOKEN と同じ文字列
+  TOKEN: 'change-me-2026',
+  // ボタンに出す呼び名（本名は Code.gs 側の NAMES に書く）
+  CHILDREN: [
+    { id: 'big',   label: '5ねんせい', emoji: '⛄', mode: 'kanji' },
+    { id: 'small', label: '1ねんせい', emoji: '🧸', mode: 'kana'  },
+  ],
+  MAX_WISHES: 3,
+};
+
+const TEXT = {
+  kana: {
+    title: '🎄 サンタさんへの おてがみ',
+    wishLabel: '🎁 ほしい プレゼント',
+    wishPh: 'れい：ぬいぐるみ',
+    addWish: '＋ もうひとつ かく',
+    msgLabel: '✉️ サンタさんへ ひとこと',
+    msgPh: 'いつも ありがとう！ ことしは がんばったこと…',
+    micHint: '🎤 キーボードの マイクを おすと、しゃべって かけるよ',
+    drawLabel: '🖍 えを かいてみよう（かかなくても いいよ）',
+    clear: 'ぜんぶ けす',
+    send: '🦌 サンタさんに おくる',
+    back: '← もどる',
+    sending: 'トナカイが はこんでいるよ…',
+    done: 'サンタさんに とどいたよ！',
+    doneSub: 'いいこで まっててね 🎄',
+    again: 'もういちど かく',
+    needWish: 'ほしいものか ひとことを かいてね',
+    error: 'うまく おくれなかったよ。もういちど おしてね',
+  },
+  kanji: {
+    title: '🎄 サンタさんへの手紙',
+    wishLabel: '🎁 ほしいプレゼント',
+    wishPh: '例：ゲーム、本 など',
+    addWish: '＋ もう一つ書く',
+    msgLabel: '✉️ サンタさんへのメッセージ',
+    msgPh: '今年がんばったこと、サンタさんに聞きたいこと…',
+    micHint: '🎤 キーボードのマイクを押すと、声で入力できます',
+    drawLabel: '🖍 絵もかけるよ（なくてもOK）',
+    clear: '全部消す',
+    send: '🦌 サンタさんに送る',
+    back: '← もどる',
+    sending: 'トナカイが運んでいます…',
+    done: 'サンタさんに届いたよ！',
+    doneSub: 'いい子で待っていてね 🎄',
+    again: 'もう一度書く',
+    needWish: 'ほしいものか、メッセージを書いてね',
+    error: '送れませんでした。もう一度押してください',
+  },
+};
+
+/* ===== 共通 ===== */
+const $ = s => document.querySelector(s);
+const DEMO = !CONFIG.GAS_URL;
+let child = null, T = TEXT.kana;
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+function applyText(){
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = T[el.dataset.t]);
+  document.querySelectorAll('[data-ph]').forEach(el => el.placeholder = T[el.dataset.ph]);
+  document.querySelectorAll('#wishes input').forEach(el => el.placeholder = T.wishPh);
+}
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ===== 雪 ===== */
+(function snow(){
+  const box = $('#snow');
+  for (let i = 0; i < 40; i++){
+    const f = document.createElement('div');
+    f.className = 'flake';
+    f.textContent = Math.random() < .3 ? '❄' : '•';
+    const size = 8 + Math.random() * 16;
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = size + 'px';
+    f.style.opacity = .4 + Math.random() * .6;
+    f.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    f.style.animationDuration = (8 + Math.random() * 10) + 's';
+    f.style.animationDelay = (-Math.random() * 18) + 's';
+    box.appendChild(f);
+  }
+})();
+
+/* ===== 1. だれが書く？ ===== */
+CONFIG.CHILDREN.forEach(c => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = `<span class="emo"></span><span class="nm"></span>`;
+  b.querySelector('.emo').textContent = c.emoji;
+  b.querySelector('.nm').textContent = c.label;
+  b.onclick = () => startLetter(c);
+  $('#whoList').appendChild(b);
+});
+if (DEMO){
+  const d = document.createElement('div'); d.className = 'demo'; d.textContent = 'デモモード（送信しません）';
+  document.body.appendChild(d);
+}
+
+function startLetter(c){
+  child = c; T = TEXT[c.mode] || TEXT.kana;
+  resetForm();
+  applyText();
+  show('s-letter');
+  requestAnimationFrame(initCanvas);
+}
+
+/* ===== 2. 手紙 ===== */
+function addWishInput(){
+  const box = $('#wishes');
+  if (box.children.length >= CONFIG.MAX_WISHES) return;
+  const i = document.createElement('input');
+  i.type = 'text'; i.maxLength = 60; i.placeholder = T.wishPh; i.enterKeyHint = 'done';
+  box.appendChild(i);
+  $('#addWish').style.display = box.children.length >= CONFIG.MAX_WISHES ? 'none' : '';
+  return i;
+}
+$('#addWish').onclick = () => { const i = addWishInput(); if (i) i.focus(); };
+$('#backBtn').onclick = () => show('s-who');
+
+function resetForm(){
+  $('#wishes').innerHTML = '';
+  addWishInput();
+  $('#msg').value = '';
+  drew = false;
+}
+
+/* --- お絵かき --- */
+const COLORS = ['#3b2a1a', '#c8102e', '#1f6f43', '#f2a516', '#2a6fdb', '#e77fb3', '#ffffff'];
+let ctx, pen = COLORS[1], drawing = false, drew = false, last = null;
+const cv = $('#draw');
+
+COLORS.forEach((col, idx) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'color' + (col === pen ? ' on' : '');
+  b.style.background = col;
+  b.setAttribute('aria-label', idx === COLORS.length - 1 ? 'けしゴム' : 'いろ');
+  if (col === '#ffffff') b.textContent = '🧽';
+  b.onclick = () => {
+    pen = col;
+    document.querySelectorAll('.color').forEach(x => x.classList.toggle('on', x === b));
+  };
+  $('#tools').insertBefore(b, $('#clearBtn'));
+});
+
+function initCanvas(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  drew = false;
+}
+function pos(e){ const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  drawing = true; last = pos(e);
+  ctx.beginPath(); ctx.fillStyle = pen;
+  const w = pen === '#ffffff' ? 26 : 7;
+  ctx.arc(last.x, last.y, w / 2, 0, Math.PI * 2); ctx.fill();
+  drew = true;
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const p = pos(e);
+  ctx.strokeStyle = pen; ctx.lineWidth = pen === '#ffffff' ? 26 : 7;
+  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+  last = p;
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => cv.addEventListener(ev, () => drawing = false));
+$('#clearBtn').onclick = initCanvas;
+
+function exportDrawing(){
+  if (!drew) return '';
+  const maxW = 900, scale = Math.min(1, maxW / cv.width);
+  const o = document.createElement('canvas');
+  o.width = Math.round(cv.width * scale); o.height = Math.round(cv.height * scale);
+  const c = o.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height);
+  c.drawImage(cv, 0, 0, o.width, o.height);
+  return o.toDataURL('image/jpeg', 0.82);
+}
+
+/* --- 送信 --- */
+let busy = false;
+$('#sendBtn').onclick = async () => {
+  if (busy) return;
+  const wishes = [...document.querySelectorAll('#wishes input')].map(i => i.value.trim()).filter(Boolean);
+  const message = $('#msg').value.trim();
+  if (!wishes.length && !message){ toast(T.needWish); return; }
+
+  busy = true; $('#sendBtn').disabled = true;
+  document.activeElement && document.activeElement.blur();
+  const payload = { token: CONFIG.TOKEN, child: child.id, wishes, message, drawing: exportDrawing() };
+  show('s-sending');
+
+  try {
+    const send = DEMO
+      ? sleep(300).then(() => ({ ok: true }))
+      : fetch(CONFIG.GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+        }).then(r => r.json());
+    const [res] = await Promise.all([send, sleep(2400)]);  // 演出のため最低2.4秒
+    if (!res || !res.ok) throw new Error(res && res.error);
+    show('s-done');
+    const s = $('#s-done .sleigh'); s.classList.remove('once'); void s.offsetWidth; s.classList.add('once');
+  } catch (err) {
+    console.error(err);
+    show('s-letter');          // 書いた内容はそのまま残る
+    toast(T.error);
+  } finally {
+    busy = false; $('#sendBtn').disabled = false;
+  }
+};
+
+/* ===== 4. もう一度 ===== */
+$('#againBtn').onclick = () => show('s-who');
+</script>
+</body>
+</html>
